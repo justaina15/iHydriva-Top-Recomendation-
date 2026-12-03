@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hydriva Water Remind - Dashboard</title>
+
+  <!-- Font dari Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 40%, #f0fdf4 100%);
+      color: #0f172a;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================
+       1. SPLASH SCREEN (LOGO MASKOT TETESAN AIR)
+       ========================================== */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 42%, #0284c7 0%, #0369a1 55%, #082f49 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+
+    #splash-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    #mirror-axis {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 2px;
+      height: 0;
+      transform: translate(-50%, -50%);
+      border-left: 2px dashed rgba(255, 255, 255, 0.85);
+      filter: drop-shadow(0 0 6px rgba(186, 230, 253, 0.5));
+      z-index: 4;
+      opacity: 0;
+      transition: height 0.45s ease, opacity 0.35s ease;
+    }
+
+    #mirror-axis.active {
+      height: 170px;
+      opacity: 1;
+    }
+
+    #glass-stage {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 320px;
+      height: 260px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 5;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    #glass-stage.hide-glasses {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.7);
+    }
+
+    .glass-wrapper {
+      position: absolute;
+      width: 74px;
+      height: 100px;
+      filter: drop-shadow(0 12px 20px rgba(8, 47, 73, 0.45));
+      transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.5s ease;
+    }
+
+    .glass-body {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border: 4px solid #ffffff;
+      border-top: none;
+      border-radius: 4px 4px 18px 18px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(5px);
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .glass-body::after {
+      content: "";
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 6px;
+      height: 55px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.65);
+      z-index: 4;
+    }
+
+    .glass-handle {
+      position: absolute;
+      top: 18px;
+      left: -18px;
+      width: 20px;
+      height: 48px;
+      border: 4px solid #ffffff;
+      border-right: none;
+      border-radius: 14px 0 0 14px;
+      z-index: 1;
+    }
+
+    .glass-marks {
+      position: absolute;
+      top: 25px;
+      left: 8px;
+      width: 12px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 16px 0 rgba(255, 255, 255, 0.85), 0 32px 0 rgba(255, 255, 255, 0.85);
+      z-index: 3;
+    }
+
+    .glass-water {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 65%;
+      background: linear-gradient(180deg, #bae6fd 0%, #7dd3fc 65%, #38bdf8 100%);
+      transition: height 1.2s ease-in-out;
+    }
+
+    #glass-left { transform: translateX(0); z-index: 2; }
+    #glass-right { opacity: 0; transform: translateX(0) scaleX(-1); z-index: 3; }
+
+    #glass-stage.step-shift #glass-left { transform: translateX(-65px); }
+    #glass-stage.step-split #glass-left { transform: translateX(-65px); }
+    #glass-stage.step-split #glass-right { opacity: 1; transform: translateX(65px) scaleX(-1); }
+
+    #glass-stage.step-pour #glass-right { transform: translate(18px, -88px) scaleX(-1) rotate(68deg); }
+    #glass-stage.step-pour #water-right { height: 0%; }
+    #glass-stage.step-pour #water-left { height: 100%; }
+
+    #water-stream {
+      position: absolute;
+      top: 52px;
+      left: calc(50% - 65px);
+      width: 9px;
+      height: 0;
+      background: linear-gradient(180deg, #e0f2fe, #7dd3fc);
+      border-radius: 10px;
+      transform: translateX(-50%);
+      opacity: 0;
+      z-index: 1;
+      transition: height 0.35s ease, opacity 0.25s ease;
+    }
+
+    #glass-stage.step-pour #water-stream { height: 115px; opacity: 1; }
+
+    .splash-drop {
+      position: absolute;
+      top: 122px;
+      left: calc(50% - 65px);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #bae6fd;
+      opacity: 0;
+      z-index: 6;
+    }
+
+    #glass-stage.step-pour .splash-drop.left-drop { animation: splashLeft 0.65s ease-out infinite; }
+    #glass-stage.step-pour .splash-drop.right-drop { animation: splashRight 0.65s ease-out 0.2s infinite; }
+
+    @keyframes splashLeft {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.6); }
+      100% { opacity: 0; transform: translate(-22px, -24px) scale(1.1); }
+    }
+
+    @keyframes splashRight {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.6); }
+      100% { opacity: 0; transform: translate(22px, -26px) scale(1.1); }
+    }
+
+    #water-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 0%;
+      background: radial-gradient(circle at 50% 42%, #0ea5e9 0%, #0284c7 55%, #0369a1 100%);
+      z-index: 4;
+      transition: height 1.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    #water-fill.full { height: 105%; }
+
+    .wave {
+      position: absolute;
+      top: -24px;
+      left: 0;
+      width: 200%;
+      height: 32px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,60 C300,120 900,0 1200,60 L1200,120 L0,120 Z' fill='%2338bdf8'/%3E%3C/svg%3E");
+      background-size: 50% 100%;
+      animation: waveMove 2s linear infinite;
+    }
+
+    @keyframes waveMove {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    #bubbles-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: -30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.15));
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      animation: riseBubble linear infinite;
+    }
+
+    @keyframes riseBubble {
+      0% { transform: translateY(0) translateX(0) scale(0.8); opacity: 0; }
+      15% { opacity: 0.75; }
+      50% { transform: translateY(-50vh) translateX(12px) scale(1); }
+      100% { transform: translateY(-110vh) translateX(-10px) scale(1.1); opacity: 0; }
+    }
+
+    #brand-container {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.1);
+      pointer-events: none;
+    }
+
+    #brand-container.show {
+      opacity: 1;
+      animation: logoRotateAndZoom 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes logoRotateAndZoom {
+      0% { opacity: 0; transform: scale(0.1) rotate(-360deg); }
+      55% { opacity: 1; transform: scale(1.25) rotate(15deg); }
+      78% { opacity: 0.92; transform: scale(0.92) rotate(-8deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+
+    .logo-halo {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .logo-halo::before {
+      content: "";
+      position: absolute;
+      width: 245px;
+      height: 245px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0%, rgba(186, 230, 253, 0.12) 45%, rgba(255, 255, 255, 0) 72%);
+      animation: haloPulse 2.4s ease-in-out infinite;
+      z-index: -1;
+    }
+
+    @keyframes haloPulse {
+      0%, 100% { transform: scale(0.94); opacity: 0.75; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+
+    .mascot-svg {
+      width: 215px;
+      height: 235px;
+      filter: drop-shadow(0 14px 24px rgba(12, 74, 110, 0.55));
+      animation: floatMascot 2.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatMascot {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-10px); }
+    }
+
+    .app-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 3.6rem;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 1.5px;
+      margin-top: -5px;
+      text-shadow: 0 5px 16px rgba(12, 74, 110, 0.55);
+    }
+
+    .app-subtitle {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: #bae6fd;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .app-tagline {
+      margin-top: 12px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(4px);
+    }
+
+    #skip-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      backdrop-filter: blur(6px);
+      transition: background 0.25s ease;
+    }
+
+    #skip-btn:hover { background: rgba(255, 255, 255, 0.35); }
+
+    /* ==========================================
+       2. DASHBOARD / BERANDA UTAMA
+       ========================================== */
+    #main-app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    #main-app.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      padding: 14px 22px;
+      border-radius: 20px;
+      border: 1.5px solid rgba(186, 230, 253, 0.8);
+      box-shadow: 0 10px 25px rgba(2, 132, 199, 0.08);
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.25);
+    }
+
+    .brand-mini-text h2 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.2rem;
+      color: #0c4a6e;
+      line-height: 1.1;
+    }
+
+    .brand-mini-text span {
+      font-size: 0.72rem;
+      color: #0d9488;
+      font-weight: 600;
+    }
+
+    .date-nav-bar {
+      display: flex;
+      gap: 6px;
+      background: #e0f2fe;
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid #bae6fd;
+    }
+
+    .date-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #0369a1;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .date-pill span {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .date-pill.active {
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .user-profile-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .profile-avatar-custom {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+      border: 2px solid #ffffff;
+    }
+
+    .profile-avatar-custom svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .profile-info h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .profile-info span {
+      font-size: 0.75rem;
+      color: #0d9488;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dashboard-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hero-greeting h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .hero-greeting p {
+      font-size: 0.85rem;
+      color: #0d9488;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid #bae6fd;
+      color: #0369a1;
+      padding: 7px 14px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);
+    }
+
+    .weather-widget {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid #bae6fd;
+      padding: 7px 14px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #0369a1;
+      backdrop-filter: blur(8px);
+    }
+
+    .weather-select {
+      background: transparent;
+      border: none;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #0c4a6e;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* ==========================================
+       3. LAYOUT ONBOARDING 2 KOLOM
+       ========================================== */
+    .onboarding-layout-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+      align-items: start;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 860px) {
+      .onboarding-layout-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .onboarding-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid #bae6fd;
+      border-radius: 24px;
+      padding: 26px 22px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 16px 36px rgba(14, 116, 144, 0.12);
+      text-align: left;
+    }
+
+    .onboarding-header-art {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .mini-mascot-icon {
+      width: 46px;
+      height: 46px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.3);
+      border: 2px solid #ffffff;
+      flex-shrink: 0;
+      animation: floatMini 2.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatMini {
+      from { transform: translateY(0); }
+      to { transform: translateY(-4px); }
+    }
+
+    .mini-mascot-icon svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .onboarding-badge-top {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #0d9488;
+      background: #ccfbf1;
+      padding: 3px 10px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-bottom: 3px;
+    }
+
+    .onboarding-card h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0c4a6e;
+    }
+
+    .onboarding-card p {
+      font-size: 0.84rem;
+      color: #475569;
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+
+    .onboarding-form {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .onboarding-input {
+      width: 120px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 2px solid #38bdf8;
+      background: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+      outline: none;
+    }
+
+    .onboarding-input:focus { border-color: #0284c7; }
+
+    .btn-main {
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      color: #ffffff;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 14px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn-main:hover { opacity: 0.92; transform: translateY(-2px); }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1.5px solid #bae6fd;
+      background: #ffffff;
+      margin-top: 8px;
+    }
+
+    .intake-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .intake-table th {
+      background: #f0f9ff;
+      color: #0369a1;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 10px 14px;
+      border-bottom: 1.5px solid #bae6fd;
+    }
+
+    .intake-table td {
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: #1e293b;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    .intake-table tbody tr {
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .intake-table tbody tr:hover { background: #e0f2fe; }
+    .weight-pill { font-weight: 700; color: #0c4a6e; }
+    .volume-highlight { font-weight: 700; color: #0d9488; }
+
+    .btn-select-row {
+      background: #ffffff;
+      border: 1.5px solid #38bdf8;
+      color: #0369a1;
+      padding: 4px 12px;
+      border-radius: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ==========================================
+       HIASAN KOLOM KANAN (DRINK STATISTIC & TIPS TAMBAHAN)
+       ========================================== */
+    .drink-stat-side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .drink-stat-card {
+      background: linear-gradient(145deg, #065f73 0%, #0e7490 100%);
+      border-radius: 24px;
+      padding: 22px;
+      color: #ffffff;
+      box-shadow: 0 16px 34px rgba(6, 95, 115, 0.25);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .drink-stat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .drink-stat-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.15rem;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .drink-stat-dots {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      letter-spacing: 2px;
+      font-size: 0.85rem;
+    }
+
+    .drink-stat-body {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 15px;
+    }
+
+    .stat-bars-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .stat-bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .stat-bar-pill {
+      width: 100%;
+      max-width: 22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .stat-bar-pill.highlight-lime {
+      background: #d9f99d;
+      box-shadow: 0 0 16px rgba(217, 249, 157, 0.55);
+    }
+
+    .stat-bar-time {
+      font-size: 0.65rem;
+      color: #bae6fd;
+      font-weight: 600;
+    }
+
+    .stat-cups-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .mini-cup-box {
+      width: 22px;
+      height: 28px;
+      border-radius: 4px 4px 7px 7px;
+      background: rgba(255, 255, 255, 0.25);
+      position: relative;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-cup-box.active-cup {
+      background: #ffffff;
+      border-color: #ffffff;
+    }
+
+    .mini-cup-box.active-cup::after {
+      content: "★";
+      font-size: 0.6rem;
+      color: #0e7490;
+    }
+
+    .mini-cup-box.half-cup::before {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 55%;
+      background: rgba(186, 230, 253, 0.65);
+    }
+
+    .hydration-guide-banner {
+      background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+      border: 1.5px solid #86efac;
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.1);
+    }
+
+    .guide-icon-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: #10b981;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .guide-text h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #065f46;
+      margin-bottom: 2px;
+    }
+
+    .guide-text p {
+      font-size: 0.76rem;
+      color: #047857;
+      line-height: 1.35;
+      font-weight: 500;
+    }
+
+    .extra-motivation-card {
+      background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%);
+      border: 1.5px solid #7dd3fc;
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.1);
+    }
+
+    .extra-icon-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: #0284c7;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+    }
+
+    .extra-text h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #0369a1;
+      margin-bottom: 2px;
+    }
+
+    .extra-text p {
+      font-size: 0.76rem;
+      color: #0c4a6e;
+      line-height: 1.35;
+      font-weight: 500;
+    }
+
+    /* ==========================================
+       4. DASHBOARD UTAMA
+       ========================================== */
+    #dashboard-content { display: none; }
+    #dashboard-content.active { display: block; }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px solid rgba(186, 230, 253, 0.9);
+      border-radius: 24px;
+      padding: 24px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(14, 116, 144, 0.08);
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .badge-soft {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #0d9488;
+      background: #ccfbf1;
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .overview-hero-card {
+      background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 70%, #dbeafe 100%);
+      border: 2px solid #7dd3fc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(14, 165, 233, 0.12);
+    }
+
+    .overview-text h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #0c4a6e;
+    }
+
+    .overview-text p {
+      font-size: 0.84rem;
+      color: #334155;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .water-human-img-wrapper {
+      width: 110px;
+      height: 110px;
+      border-radius: 20px;
+      background: radial-gradient(circle, #38bdf8 0%, #0284c7 80%, #0f172a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(2, 132, 199, 0.35);
+      position: relative;
+      flex-shrink: 0;
+      padding: 6px;
+      border: 2.5px solid #ffffff;
+      overflow: hidden;
+    }
+
+    .water-human-img-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 14px;
+      animation: floatHuman 2.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatHuman {
+      from { transform: translateY(0px) scale(1); }
+      to { transform: translateY(-6px) scale(1.04); }
+    }
+
+    .hydration-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0 16px;
+    }
+
+    .ring-wrapper {
+      position: relative;
+      width: 175px;
+      height: 175px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-svg {
+      width: 175px;
+      height: 175px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg { fill: none; stroke: #e0f2fe; stroke-width: 14; }
+    .ring-progress {
+      fill: none;
+      stroke: url(#ringGradient);
+      stroke-width: 14;
+      stroke-linecap: round;
+      stroke-dasharray: 440;
+      stroke-dashoffset: 440;
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ring-info { position: absolute; text-align: center; }
+    .ring-percent { font-size: 1.9rem; font-weight: 700; color: #0c4a6e; line-height: 1.1; }
+    .ring-amount { font-size: 0.8rem; color: #475569; margin-top: 4px; font-weight: 600; }
+
+    .quick-add-label { font-size: 0.8rem; color: #475569; text-align: center; margin-bottom: 10px; font-weight: 600; }
+    .quick-add-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    .btn-drink {
+      background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+      border: 1.5px solid #7dd3fc;
+      border-radius: 14px;
+      padding: 10px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-drink:hover { border-color: #0284c7; background: #e0f2fe; transform: translateY(-2px); }
+    .btn-drink:active { transform: scale(0.97); }
+    .btn-drink strong { font-size: 0.88rem; color: #0369a1; }
+    .btn-drink span { font-size: 0.7rem; color: #475569; }
+
+    .right-stack { display: flex; flex-direction: column; gap: 20px; }
+
+    .reminder-card {
+      background: linear-gradient(135deg, #0284c7 0%, #0d9488 100%);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 10px 25px rgba(13, 148, 136, 0.25);
+    }
+
+    .reminder-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .reminder-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 1px; color: #ccfbf1; font-weight: 700; }
+    .reminder-time { font-size: 1.8rem; font-weight: 700; margin-top: 4px; letter-spacing: -0.5px; }
+    .reminder-sub { font-size: 0.8rem; color: #f0fdf4; margin-top: 3px; }
+
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background-color: rgba(255, 255, 255, 0.3); transition: 0.3s; border-radius: 999px; }
+    .slider::before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: 0.3s; border-radius: 50%; }
+    input:checked + .slider { background-color: #34d399; }
+    input:checked + .slider::before { transform: translateX(20px); }
+
+    .edu-card { border-radius: 20px; padding: 18px 20px; transition: all 0.4s ease; }
+    .edu-card.warning { background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%); border: 1.5px solid #fecdd3; color: #9f1239; }
+    .edu-card.warning .edu-title { color: #be123c; }
+    .edu-card.success { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border: 1.5px solid #bbf7d0; color: #166534; }
+    .edu-card.success .edu-title { color: #15803d; }
+
+    .edu-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .edu-icon { font-size: 1.2rem; }
+    .edu-title { font-size: 0.92rem; font-weight: 700; }
+    .edu-desc { font-size: 0.82rem; line-height: 1.45; font-weight: 600; }
+
+    .log-list { display: flex; flex-direction: column; gap: 8px; }
+    .log-item { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1.5px solid #e2e8f0; padding: 10px 14px; border-radius: 12px; font-size: 0.84rem; }
+    .log-left { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #1e293b; }
+    .log-drop-icon { width: 26px; height: 26px; border-radius: 8px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; }
+    .log-time { color: #64748b; font-size: 0.76rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================
+       1. SPLASH SCREEN
+       ========================================== -->
+  <div id="splash-screen">
+    <div id="bubbles-layer"></div>
+    <div id="mirror-axis"></div>
+
+    <div id="water-fill">
+      <div class="wave"></div>
+    </div>
+
+    <div id="glass-stage">
+      <div id="glass-left" class="glass-wrapper">
+        <div class="glass-handle"></div>
+        <div class="glass-body">
+          <div class="glass-marks"></div>
+          <div class="glass-water" id="water-left"></div>
+        </div>
+      </div>
+
+      <div id="glass-right" class="glass-wrapper">
+        <div class="glass-handle"></div>
+        <div class="glass-body">
+          <div class="glass-marks"></div>
+          <div class="glass-water" id="water-right"></div>
+        </div>
+      </div>
+
+      <div id="water-stream"></div>
+      <div class="splash-drop left-drop"></div>
+      <div class="splash-drop right-drop"></div>
+    </div>
+
+    <div id="brand-container">
+      <div class="logo-halo">
+        <svg viewBox="0 0 200 220" class="mascot-svg">
+          <defs>
+            <linearGradient id="dropGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="45%" stop-color="#e0f2fe" />
+              <stop offset="100%" stop-color="#bae6fd" />
+            </linearGradient>
+          </defs>
+          <path d="M52 135 Q25 125 22 110" stroke="#ffffff" stroke-width="13" stroke-linecap="round" fill="none" />
+          <path d="M52 135 Q25 125 22 110" stroke="#7dd3fc" stroke-width="8" stroke-linecap="round" fill="none" />
+          <path d="M148 135 Q175 125 178 110" stroke="#ffffff" stroke-width="13" stroke-linecap="round" fill="none" />
+          <path d="M148 135 Q175 125 178 110" stroke="#7dd3fc" stroke-width="8" stroke-linecap="round" fill="none" />
+          <path d="M80 185 L75 205" stroke="#ffffff" stroke-width="13" stroke-linecap="round" />
+          <path d="M80 185 L75 205" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" />
+          <path d="M120 185 L125 205" stroke="#ffffff" stroke-width="13" stroke-linecap="round" />
+          <path d="M120 185 L125 205" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" />
+          <path d="M100 15 C100 15 160 85 160 135 C160 168 133 192 100 192 C67 192 40 168 40 135 C40 85 100 15 100 15 Z"
+                fill="url(#dropGrad)" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round" />
+          <ellipse cx="75" cy="95" rx="8" ry="18" transform="rotate(-25 75 95)" fill="rgba(255,255,255,0.75)" />
+          <circle cx="82" cy="122" r="6.5" fill="#0f172a" />
+          <circle cx="84" cy="120" r="2.2" fill="#ffffff" />
+          <circle cx="118" cy="122" r="6.5" fill="#0f172a" />
+          <circle cx="120" cy="120" r="2.2" fill="#ffffff" />
+          <path d="M93 138 Q100 146 107 138 Z" fill="#0f172a" />
+        </svg>
+      </div>
+
+      <h1 class="app-title">Hydriva</h1>
+      <p class="app-subtitle">Water Remind</p>
+      <span class="app-tagline">💧 Waktunya minum, tetap segar tiap hari</span>
+    </div>
+
+    <button id="skip-btn">Lewati →</button>
+  </div>
+
+  <!-- ==========================================
+       2. BERANDA APLIKASI
+       ========================================== -->
+  <main id="main-app">
+    <header class="topbar">
+      <div class="brand-mini">
+        <div class="brand-dot">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5C12 2.5 18.5 9.8 18.5 14.5C18.5 18.1 15.6 21 12 21C8.4 21 5.5 18.1 5.5 14.5C5.5 9.8 12 2.5 12 2.5Z" fill="#ffffff"/>
+          </svg>
+        </div>
+        <div class="brand-mini-text">
+          <h2>Hydriva</h2>
+          <span>Water Remind</span>
+        </div>
+      </div>
+
+      <!-- Kalender Dinamis (Hari Ini: Kamis, 3 Des 2026) -->
+      <div class="date-nav-bar" id="dynamic-calendar"></div>
+
+      <!-- Profil Akun -->
+      <div class="user-profile-section">
+        <div class="profile-avatar-custom">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2.5C12 2.5 18 9.5 18 14.2C18 17.5 15.3 20.2 12 20.2C8.7 20.2 6 17.5 6 14.2C6 9.5 12 2.5 12 2.5Z" fill="#ffffff"/>
+            <circle cx="10" cy="13" r="1.2" fill="#0284c7"/>
+            <circle cx="14" cy="13" r="1.2" fill="#0284c7"/>
+            <path d="M10.5 15C10.5 15 11.2 15.8 12 15.8C12.8 15.8 13.5 15 13.5 15" stroke="#0284c7" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="profile-info">
+          <h4>Profil Pengguna</h4>
+          <span>💧 Hidrasi Aktif</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="dashboard-header-row">
+      <section class="hero-greeting">
+        <h1>Haloo Selamat Datang 👋</h1>
+        <p>Target hari ini, jangan lupa minum air putih yaa</p>
+      </section>
+
+      <div class="header-actions">
+        <button class="btn-ghost" id="back-to-onboarding-btn" style="display:none; background:#e0f2fe; color:#0369a1; font-weight:700;">
+          ← Ubah Berat Badan
+        </button>
+
+        <div class="weather-widget">
+          <span>📍 Tuban:</span>
+          <select id="weather-select" class="weather-select">
+            <option value="normal">Cerah Berawan 29°C (Normal)</option>
+            <option value="hot">Panas Terik 33°C (+300 ml)</option>
+            <option value="sport">Habis Olahraga Outdoor (+500 ml)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         A. ONBOARDING 2 KOLOM: TABEL KIRI + STATISTIK & TIPS KANAN
+         ========================================== -->
+    <section class="onboarding-layout-grid" id="onboarding-section">
+      <!-- KOLOM KIRI: FORM & TABEL BERAT BADAN -->
+      <div class="onboarding-card">
+        <div class="onboarding-header-art">
+          <div class="mini-mascot-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 2.5C12 2.5 18 9.5 18 14.2C18 17.5 15.3 20.2 12 20.2C8.7 20.2 6 17.5 6 14.2C6 9.5 12 2.5 12 2.5Z" fill="#ffffff"/>
+              <circle cx="10" cy="13" r="1.2" fill="#0284c7"/>
+              <circle cx="14" cy="13" r="1.2" fill="#0284c7"/>
+              <path d="M10.5 15C10.5 15 11.2 15.8 12 15.8C12.8 15.8 13.5 15 13.5 15" stroke="#0284c7" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <span class="onboarding-badge-top">✨ Kalkulator Hidrasi Pintar</span>
+            <h3>Masukkan Berat Badanmu</h3>
+          </div>
+        </div>
+        
+        <p>Target harianmu (hingga maksimal 2,5 Liter atau disesuaikan) akan dikalkulasi otomatis agar pas untuk tubuhmu.</p>
+        
+        <div class="onboarding-form">
+          <input type="number" id="user-weight-input" class="onboarding-input" min="20" max="200" placeholder="Cth: 55" />
+          <span style="font-weight:700; color:#0c4a6e;">kg</span>
+          <button type="button" class="btn-main" id="start-app-btn">Mulai Hidrasi →</button>
+        </div>
+
+        <p style="font-size:0.78rem; font-weight:700; color:#0369a1; margin-bottom: 6px;">Atau pilih langsung rentang berat badan di bawah ini:</p>
+        
+        <div class="table-responsive">
+          <table class="intake-table">
+            <thead>
+              <tr>
+                <th>Rentang Berat</th>
+                <th>Anjuran Target Air</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr onclick="selectWeightRange(35, 1500)">
+                <td><span class="weight-pill">30–40 kg</span></td>
+                <td><span class="volume-highlight">1.500 ml</span> (1,5 L)</td>
+                <td><button type="button" class="btn-select-row">Pilih</button></td>
+              </tr>
+              <tr onclick="selectWeightRange(45, 1800)">
+                <td><span class="weight-pill">41–50 kg</span></td>
+                <td><span class="volume-highlight">1.800 ml</span> (1,8 L)</td>
+                <td><button type="button" class="btn-select-row">Pilih</button></td>
+              </tr>
+              <tr onclick="selectWeightRange(55, 2100)">
+                <td><span class="weight-pill">51–60 kg</span></td>
+                <td><span class="volume-highlight">2.100 ml</span> (2,1 L)</td>
+                <td><button type="button" class="btn-select-row">Pilih</button></td>
+              </tr>
+              <tr onclick="selectWeightRange(65, 2400)">
+                <td><span class="weight-pill">61–70 kg</span></td>
+                <td><span class="volume-highlight">2.400 ml</span> (2,4 L)</td>
+                <td><button type="button" class="btn-select-row">Pilih</button></td>
+              </tr>
+              <tr onclick="selectWeightRange(75, 2500)">
+                <td><span class="weight-pill">71 kg ke atas</span></td>
+                <td><span class="volume-highlight">2.500 ml</span> (Maksimal 2,5 L)</td>
+                <td><button type="button" class="btn-select-row">Pilih</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN: HIASAN DRINK STATISTIC, TIPS, & MOTIVASI TAMBAHAN -->
+      <div class="drink-stat-side-stack">
+        <!-- Kartu Drink Statistic -->
+        <div class="drink-stat-card">
+          <div class="drink-stat-header">
+            <span class="drink-stat-title">DRINK STATISTIC</span>
+            <div class="drink-stat-dots">•••</div>
+          </div>
+
+          <div class="drink-stat-body">
+            <div class="stat-bars-group">
+              <div class="stat-bar-col">
+                <div class="stat-bar-pill" style="height: 75px;"></div>
+                <span class="stat-bar-time">08:00</span>
+              </div>
+              <div class="stat-bar-col">
+                <div class="stat-bar-pill" style="height: 50px;"></div>
+                <span class="stat-bar-time">12:00</span>
+              </div>
+              <div class="stat-bar-col">
+                <div class="stat-bar-pill highlight-lime" style="height: 100px;"></div>
+                <span class="stat-bar-time">16:00</span>
+              </div>
+              <div class="stat-bar-col">
+                <div class="stat-bar-pill" style="height: 70px;"></div>
+                <span class="stat-bar-time">20:00</span>
+              </div>
+              <div class="stat-bar-col">
+                <div class="stat-bar-pill" style="height: 60px;"></div>
+                <span class="stat-bar-time">00:00</span>
+              </div>
+            </div>
+
+            <div class="stat-cups-grid">
+              <div class="mini-cup-box active-cup"></div>
+              <div class="mini-cup-box half-cup"></div>
+              <div class="mini-cup-box half-cup"></div>
+              <div class="mini-cup-box half-cup"></div>
+              <div class="mini-cup-box half-cup"></div>
+              <div class="mini-cup-box half-cup"></div>
+              <div class="mini-cup-box half-cup"></div>
+              <div class="mini-cup-box half-cup"></div>
+              <div class="mini-cup-box half-cup"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kartu Hiasan 1: Kenapa Sesuai Berat Badan -->
+        <div class="hydration-guide-banner">
+          <div class="guide-icon-circle">💧</div>
+          <div class="guide-text">
+            <h4>Mengapa Sesuai Berat Badan?</h4>
+            <p>Setiap kilogram massa tubuh membutuhkan ±30 ml cairan agar metabolisme dan fokus tetap optimal sepanjang hari[span_0](start_span)[span_0](end_span).</p>
+          </div>
+        </div>
+
+        <!-- Kartu Hiasan 2: Tips Kulit & Energi -->
+        <div class="extra-motivation-card">
+          <div class="extra-icon-circle">⭐</div>
+          <div class="extra-text">
+            <h4>Tips Sehat & Segar</h4>
+            <p>Minum segelas air putih setelah bangun tidur dan sebelum makan untuk menjaga kesegaran kulit serta stamina.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         B. DASHBOARD UTAMA
+         ========================================== -->
+    <div id="dashboard-content">
+      <!-- Kartu Overview dengan Gambar Orang Air Baru -->
+      <section class="card overview-hero-card">
+        <div class="overview-text">
+          <h3>Overview Keseimbangan Air</h3>
+          <p>Keseimbangan cairan tubuhmu di Tuban terjaga dengan baik. Pantau terus asupan air harianmu agar tetap bugar!</p>
+        </div>
+        <div class="water-human-img-wrapper">
+          <img src="https://i.ibb.co.com/6RzK5k2b/1000123351-2.jpg" alt="Orang Air Hydriva" onerror="this.src='https://images.unsplash.com/photo-1548839140-29a749e1cf4d?q=80&w=600&auto=format&fit=crop'" />
+        </div>
+      </section>
+
+      <div class="dashboard-grid">
+        <!-- Kartu Kiri: Target & Progress Lingkaran -->
+        <section class="card">
+          <div class="card-header">
+            <span class="card-title">Target Harian (<span id="user-weight-label">55 kg</span>)</span>
+            <span class="badge-soft" id="status-badge">Mulai Minum</span>
+          </div>
+
+          <div class="hydration-center">
+            <div class="ring-wrapper">
+              <svg class="ring-svg" viewBox="0 0 175 175">
+                <defs>
+                  <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#38bdf8" />
+                    <stop offset="100%" stop-color="#0284c7" />
+                  </linearGradient>
+                </defs>
+                <circle class="ring-bg" cx="87.5" cy="87.5" r="70" />
+                <circle class="ring-progress" id="progress-circle" cx="87.5" cy="87.5" r="70" />
+              </svg>
+
+              <div class="ring-info">
+                <div class="ring-percent" id="percent-text">0%</div>
+                <div class="ring-amount">
+                  <span id="current-ml">0</span> / <span id="target-ml-display">2500</span> ml
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="quick-add-label">Catat asupan air minum cepat:</p>
+          <div class="quick-add-group">
+            <button class="btn-drink" onclick="addWater(150, 'Gelas Kecil')">
+              <strong>+150 ml</strong>
+              <span>Gelas Kecil</span>
+            </button>
+            <button class="btn-drink" onclick="addWater(250, 'Gelas Sedang')">
+              <strong>+250 ml</strong>
+              <span>Gelas Sedang</span>
+            </button>
+            <button class="btn-drink" onclick="addWater(500, 'Botol Minum')">
+              <strong>+500 ml</strong>
+              <span>Botol Minum</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Kolom Kanan -->
+        <div class="right-stack">
+          <!-- Kartu Pengingat Berikutnya -->
+          <section class="card reminder-card">
+            <div class="reminder-top">
+              <div>
+                <div class="reminder-label">Pengingat Berikutnya</div>
+                <div class="reminder-time" id="next-reminder-time">15:00 WIB</div>
+                <div class="reminder-sub" id="reminder-status-text">Setiap 1 jam • Aktif</div>
+              </div>
+              <label class="switch" title="Aktifkan/Matikan Pengingat">
+                <input type="checkbox" id="reminder-toggle" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </section>
+
+          <!-- Kartu Edukasi Dinamis -->
+          <section class="card edu-card warning" id="edu-card">
+            <div class="edu-header">
+              <span class="edu-icon" id="edu-icon">⚠️</span>
+              <span class="edu-title" id="edu-title">Dampak Kurang Minum</span>
+            </div>
+            <p class="edu-desc" id="edu-desc">
+              Tubuhmu belum mencapai target hidrasi! Kekurangan cairan dapat memicu penurunan konsentrasi, mudah lelah, sakit kepala, hingga dehidrasi ringan. Yuk, penuhi airmu!
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <!-- Riwayat Minum Hari Ini & Tombol Reset -->
+      <section class="card" style="margin-top: 20px;">
+        <div class="card-header">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span class="card-title">Riwayat Minum Hari Ini</span>
+            <span class="badge-soft" id="log-count">0 catatan</span>
+          </div>
+          <button class="btn-ghost" id="reset-day-btn" style="background:#e0f2fe; color:#0369a1; font-weight:700;">↻ Reset Hari Ini</button>
+        </div>
+
+        <div class="log-list" id="log-list">
+          <div style="color:#64748b; font-size:0.84rem; text-align:center; padding: 10px;">Belum ada catatan minum hari ini. Ayo catat air pertamamu!</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==========================================
+       6. JAVASCRIPT
+       ========================================== -->
+  <script>
+    const splashScreen = document.getElementById('splash-screen');
+    const glassStage = document.getElementById('glass-stage');
+    const mirrorAxis = document.getElementById('mirror-axis');
+    const waterFill = document.getElementById('water-fill');
+    const brandContainer = document.getElementById('brand-container');
+    const bubblesLayer = document.getElementById('bubbles-layer');
+    const skipBtn = document.getElementById('skip-btn');
+    const mainApp = document.getElementById('main-app');
+
+    let timers = [];
+
+    function createBubbles(count = 16) {
+      bubblesLayer.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const bubble = document.createElement('span');
+        bubble.classList.add('bubble');
+        const size = Math.floor(Math.random() * 14) + 8;
+        bubble.style.width = `${size}px`;
+        bubble.style.height = `${size}px`;
+        bubble.style.left = `${Math.random() * 100}%`;
+        bubble.style.animationDuration = `${(Math.random() * 3.5 + 3.5).toFixed(1)}s`;
+        bubble.style.animationDelay = `${(Math.random() * 2.5).toFixed(1)}s`;
+        bubblesLayer.appendChild(bubble);
+      }
+    }
+
+    function clearAllTimers() {
+      timers.forEach(timer => clearTimeout(timer));
+      timers = [];
+    }
+
+    function finishSplash() {
+      clearAllTimers();
+      splashScreen.classList.add('fade-out');
+      mainApp.classList.add('visible');
+    }
+
+    function playSplashAnimation() {
+      clearAllTimers();
+      createBubbles(16);
+
+      mainApp.classList.remove('visible');
+      splashScreen.classList.remove('fade-out');
+      glassStage.className = '';
+      mirrorAxis.classList.remove('active');
+      waterFill.classList.remove('full');
+      brandContainer.classList.remove('show');
+
+      timers.push(setTimeout(() => glassStage.classList.add('step-shift'), 600));
+      timers.push(setTimeout(() => {
+        glassStage.classList.add('step-split');
+        mirrorAxis.classList.add('active');
+      }, 1500));
+      timers.push(setTimeout(() => {
+        mirrorAxis.classList.remove('active');
+        glassStage.classList.add('step-pour');
+      }, 2400));
+      timers.push(setTimeout(() => waterFill.classList.add('full'), 3100));
+      timers.push(setTimeout(() => {
+        glassStage.classList.add('hide-glasses');
+        brandContainer.classList.add('show');
+      }, 4300));
+      timers.push(setTimeout(finishSplash, 8000));
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      playSplashAnimation();
+      renderDynamicCalendar();
+    });
+
+    skipBtn.addEventListener('click', finishSplash);
+
+    function renderDynamicCalendar() {
+      const calendarContainer = document.getElementById('dynamic-calendar');
+      calendarContainer.innerHTML = '';
+
+      // Hari Ini: Kamis, 3 Desember 2026
+      const daysData = [
+        { dayNum: 1, dayName: 'Sel', isToday: false },
+        { dayNum: 2, dayName: 'Rab', isToday: false },
+        { dayNum: 3, dayName: 'Kam', isToday: true }, // Kamis Aktif
+        { dayNum: 4, dayName: 'Jum', isToday: false },
+        { dayNum: 5, dayName: 'Sab', isToday: false }
+      ];
+
+      daysData.forEach(d => {
+        const pill = document.createElement('div');
+        pill.className = `date-pill ${d.isToday ? 'active' : ''}`;
+        pill.innerHTML = `<span>${d.dayNum}</span>${d.dayName}`;
+        calendarContainer.appendChild(pill);
+      });
+    }
+
+    let baseTargetMl = 2000;
+    let weatherExtra = 0;
+    let dailyTarget = 2000;
+    let currentMl = 0;
+    let logItemsCount = 0;
+    let userWeightVal = 55;
+
+    const onboardingSection = document.getElementById('onboarding-section');
+    const dashboardContent = document.getElementById('dashboard-content');
+    const userWeightInput = document.getElementById('user-weight-input');
+    const startAppBtn = document.getElementById('start-app-btn');
+    const userWeightLabel = document.getElementById('user-weight-label');
+    const resetDayBtn = document.getElementById('reset-day-btn');
+    const backToOnboardingBtn = document.getElementById('back-to-onboarding-btn');
+
+    const progressCircle = document.getElementById('progress-circle');
+    const percentText = document.getElementById('percent-text');
+    const currentMlText = document.getElementById('current-ml');
+    const targetMlDisplay = document.getElementById('target-ml-display');
+    const statusBadge = document.getElementById('status-badge');
+    const logList = document.getElementById('log-list');
+    const logCount = document.getElementById('log-count');
+    const weatherSelect = document.getElementById('weather-select');
+
+    const eduCard = document.getElementById('edu-card');
+    const eduIcon = document.getElementById('edu-icon');
+    const eduTitle = document.getElementById('edu-title');
+    const eduDesc = document.getElementById('edu-desc');
+
+    function calculateTargetFromWeight(weight) {
+      let calculated = weight * 30;
+      if (calculated > 2500) calculated = 2500;
+      if (calculated < 1200) calculated = 1200;
+      return calculated;
+    }
+
+    function applyTargetSettings(weight, targetVal) {
+      userWeightVal = weight;
+      baseTargetMl = targetVal;
+      updateTotalTarget();
+
+      userWeightLabel.textContent = `${weight} kg`;
+      onboardingSection.style.display = 'none';
+      dashboardContent.classList.add('active');
+      backToOnboardingBtn.style.display = 'inline-block';
+      updateHydrationUI();
+    }
+
+    startAppBtn.addEventListener('click', () => {
+      const kg = Number(userWeightInput.value);
+      if (!kg || kg < 20 || kg > 200) {
+        alert('Masukkan berat badan yang valid antara 20–200 kg.');
+        return;
+      }
+      const target = calculateTargetFromWeight(kg);
+      applyTargetSettings(kg, target);
+    });
+
+    function selectWeightRange(weight, targetVal) {
+      applyTargetSettings(weight, targetVal);
+    }
+
+    backToOnboardingBtn.addEventListener('click', () => {
+      dashboardContent.classList.remove('active');
+      onboardingSection.style.display = 'grid';
+      backToOnboardingBtn.style.display = 'none';
+    });
+
+    weatherSelect.addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (val === 'normal') weatherExtra = 0;
+      else if (val === 'hot') weatherExtra = 300;
+      else if (val === 'sport') weatherExtra = 500;
+      updateTotalTarget();
+      updateHydrationUI();
+    });
+
+    function updateTotalTarget() {
+      dailyTarget = Math.min(baseTargetMl + weatherExtra, 2500);
+    }
+
+    function updateHydrationUI() {
+      const percent = Math.min(Math.round((currentMl / dailyTarget) * 100), 100);
+      const circumference = 2 * Math.PI * 70;
+      const offset = circumference - (percent / 100) * circumference;
+
+      progressCircle.style.strokeDashoffset = offset;
+      percentText.textContent = `${percent}%`;
+      currentMlText.textContent = currentMl;
+      targetMlDisplay.textContent = dailyTarget;
+
+      if (currentMl >= dailyTarget) {
+        statusBadge.textContent = 'Target Tercapai 🎉';
+        eduCard.className = 'card edu-card success';
+        eduIcon.textContent = '✨';
+        eduTitle.textContent = 'Sisi Positif Tercapainya Hidrasi';
+        eduDesc.textContent = 'Luar biasa! Asupan airmu sudah tercukupi. Kulit terasa lebih lembap, sirkulasi darah lancar, fokus meningkat, serta energi tubuh terjaga optimal sepanjang hari di Tuban.';
+      } else {
+        const diff = dailyTarget - currentMl;
+        statusBadge.textContent = 'Belum Tercapai 💧';
+        eduCard.className = 'card edu-card warning';
+        eduIcon.textContent = '⚠️';
+        eduTitle.textContent = 'Dampak Kurang Minum';
+        eduDesc.textContent = `Kamu masih kurang sekitar ${diff} ml lagi. Kekurangan cairan dapat memicu penurunan konsentrasi, mudah lelah, sakit kepala, hingga dehidrasi ringan di cuaca hangat Tuban. Yuk, teruskan minummu!`;
+      }
+    }
+
+    function addWater(amount, label) {
+      currentMl += amount;
+      if (logItemsCount === 0) {
+        logList.innerHTML = '';
+      }
+      logItemsCount += 1;
+      updateHydrationUI();
+
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+
+      const item = document.createElement('div');
+      item.className = 'log-item';
+      item.innerHTML = `
+        <div class="log-left">
+          <div class="log-drop-icon">💧</div>
+          <span>${label} (+${amount} ml)</span>
+        </div>
+        <span class="log-time">${hours}:${minutes} WIB</span>
+      `;
+      logList.prepend(item);
+      logCount.textContent = `${logItemsCount} catatan`;
+    }
+
+    resetDayBtn.addEventListener('click', () => {
+      currentMl = 0;
+      logItemsCount = 0;
+      logList.innerHTML = '<div style="color:#64748b; font-size:0.84rem; text-align:center; padding: 10px;">Belum ada catatan minum hari ini. Ayo catat air pertamamu!</div>';
+      logCount.textContent = '0 catatan';
+      updateHydrationUI();
+    });
+  </script>
+</body>
+</html>
